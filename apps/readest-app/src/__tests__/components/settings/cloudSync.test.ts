@@ -38,12 +38,12 @@ describe('isCloudSyncInPlan', () => {
 });
 
 describe('isCloudSyncAllowed (premium paywall)', () => {
-  test('third-party cloud sync requires a paid plan', () => {
-    expect(CLOUD_SYNC_REQUIRES_PREMIUM).toBe(true);
-    expect(isCloudSyncAllowed('free', false)).toBe(false);
+  test('third-party cloud sync is ungated for every plan', () => {
+    expect(CLOUD_SYNC_REQUIRES_PREMIUM).toBe(false);
+    expect(isCloudSyncAllowed('free', false)).toBe(true);
     expect(isCloudSyncAllowed('plus', false)).toBe(true);
     expect(isCloudSyncAllowed('pro', false)).toBe(true);
-    expect(isCloudSyncAllowed('purchase', false)).toBe(false);
+    expect(isCloudSyncAllowed('purchase', false)).toBe(true);
   });
 });
 
@@ -286,18 +286,18 @@ describe('persistReadestCloudChoice', () => {
   });
 });
 
-// Premium is now the plan OR an outright Full Customization purchase.
-describe('isCloudSyncAllowed — customization unlock', () => {
-  test('entitles a free user who bought Full Customization', () => {
+// Third-party cloud sync is ungated for every plan (CLOUD_SYNC_REQUIRES_PREMIUM = false).
+describe('isCloudSyncAllowed — ungated for all plans', () => {
+  test('allows a free user with no purchase', () => {
+    expect(isCloudSyncAllowed('free', false)).toBe(true);
+  });
+
+  test('allows a free user who bought Full Customization', () => {
     expect(isCloudSyncAllowed('free', true)).toBe(true);
   });
 
-  test('entitles a grandfathered storage buyer, who carries the flag', () => {
-    expect(isCloudSyncAllowed('purchase', true)).toBe(true);
-  });
-
-  test('does not entitle a storage-only buyer after the grace period', () => {
-    expect(isCloudSyncAllowed('purchase', false)).toBe(false);
+  test('allows a storage-only buyer', () => {
+    expect(isCloudSyncAllowed('purchase', false)).toBe(true);
   });
 });
 

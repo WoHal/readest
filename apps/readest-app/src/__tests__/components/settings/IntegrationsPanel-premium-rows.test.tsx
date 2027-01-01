@@ -3,10 +3,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 /**
- * #7755: opening a Premium cloud-sync row while signed out went to /user,
- * which showed "Loading profile..." for a second before bouncing to /auth.
- * A signed-out reader now goes straight to sign-in; a signed-in free one
- * still gets the plans page.
+ * Third-party cloud sync is ungated (CLOUD_SYNC_REQUIRES_PREMIUM = false):
+ * opening a provider row goes straight to its config sub-page, with no
+ * redirect to sign-in or the plans page.
  */
 
 const push = vi.fn();
@@ -51,7 +50,7 @@ vi.mock('@/app/opds/components/CatalogManager', () => ({ CatalogManager: () => n
 import { useCustomTranslatorStore } from '@/store/customTranslatorStore';
 import IntegrationsPanel from '@/components/settings/IntegrationsPanel';
 
-const premiumRows = ['Google Drive', 'WebDAV', 'S3 Storage', 'OneDrive', 'iCloud'];
+const cloudSyncRows = ['Google Drive', 'WebDAV', 'S3 Storage', 'OneDrive', 'iCloud'];
 
 afterEach(() => {
   cleanup();
@@ -60,20 +59,18 @@ afterEach(() => {
   auth.token = null;
 });
 
-describe('IntegrationsPanel premium cloud-sync rows', () => {
-  it.each(premiumRows)('opens sign-in directly for %s when signed out', (title) => {
+describe('IntegrationsPanel cloud-sync rows (ungated)', () => {
+  it.each(cloudSyncRows)('opens the config sub-page for %s when signed out', (title) => {
     render(<IntegrationsPanel />);
     fireEvent.click(screen.getByRole('button', { name: title }));
-    expect(push).toHaveBeenCalledTimes(1);
-    expect(push.mock.calls[0]![0]).toMatch(/^\/auth\?redirect=/);
+    expect(push).not.toHaveBeenCalled();
   });
 
-  it.each(premiumRows)('opens the plans page for %s on a free plan', (title) => {
+  it.each(cloudSyncRows)('opens the config sub-page for %s on a free plan', (title) => {
     auth.user = { id: 'u1' };
     render(<IntegrationsPanel />);
     fireEvent.click(screen.getByRole('button', { name: title }));
-    expect(push).toHaveBeenCalledTimes(1);
-    expect(push.mock.calls[0]![0]).toMatch(/^\/user\?redirect=/);
+    expect(push).not.toHaveBeenCalled();
   });
 });
 

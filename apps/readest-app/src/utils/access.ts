@@ -69,9 +69,9 @@ export const isCloudSyncInPlan = (plan: UserPlan, customizationPurchased: boolea
  * instead of the config sub-pages, and a downgraded account's still-selected
  * provider is paused (never a silent fallback to Readest Cloud uploads, #4959).
  * Every gate goes through {@link isCloudSyncAllowed}, so this flag is the
- * whole toggle.
+ * whole toggle. OFF: all plans can use third-party backends such as WebDAV.
  */
-export const CLOUD_SYNC_REQUIRES_PREMIUM = true;
+export const CLOUD_SYNC_REQUIRES_PREMIUM = false;
 
 /**
  * Whether third-party cloud sync is available for a plan. Falls back to the
