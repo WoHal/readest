@@ -209,7 +209,10 @@ jobs:
           - os: ubuntu-latest
             platform: android
             rust_targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
-          - os: macos-latest
+          # macos-13 (Intel) was retired; macos-latest is arm64-only.
+          # macos-15-intel is GitHub's x86_64 runner, so the universal build
+          # produces a native x86_64 slice plus a cross-compiled aarch64 slice.
+          - os: macos-15-intel
             platform: macos
             rust_targets: x86_64-apple-darwin,aarch64-apple-darwin
           - os: windows-latest
