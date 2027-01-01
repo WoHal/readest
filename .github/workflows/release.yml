@@ -320,6 +320,19 @@ jobs:
               "/usr/lib/libxkbcommon-x11.so.0": ($d + "/libxkbcommon-x11.so.0")
             }' "$conf" > "$conf.tmp" && mv "$conf.tmp" "$conf"
 
+      - name: create .env.local file for Next.js
+        run: |
+          echo "NEXT_PUBLIC_POSTHOG_KEY=${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}" >> .env.local
+          echo "NEXT_PUBLIC_POSTHOG_HOST=${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}" >> .env.local
+          echo "NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}" >> .env.local
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" >> .env.local
+          echo "NEXT_PUBLIC_APP_PLATFORM=tauri" >> .env.local
+          echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" >> .env.local
+          echo "SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}" >> .env.local
+          echo "SENTRY_ORG=readest" >> .env.local
+          echo "SENTRY_PROJECT=readest" >> .env.local
+          cp .env.local apps/readest-app/.env.local
+
       # ──────────────────────────── ANDROID ────────────────────────────
       # Sign the APK with the keystore from repository secrets.
       - name: build Android APK
@@ -371,15 +384,22 @@ jobs:
           version="${{ needs.prepare.outputs.version }}"
           platform="${{ matrix.platform }}"
           cd apps/readest-app
+          build_log="$RUNNER_TEMP/tauri-build.log"
+          # On failure, surface the tail of the build log as a public check-run
+          # annotation (plain job logs need repo admin to download).
+          trap 'rc=$?; if [ "$rc" -ne 0 ] && [ -f "$build_log" ]; then
+            msg=$(tail -n 30 "$build_log" | python3 -c "import sys;print(sys.stdin.read().replace(chr(37),chr(37)+chr(50)+chr(53)).replace(chr(10),chr(37)+chr(48)+chr(65)).replace(chr(13),chr(37)+chr(48)+chr(68)))")
+            echo "::error title=tauri build failed (${platform})::${msg}"
+          fi' EXIT
           case "$platform" in
             macos)
-              pnpm tauri build --target universal-apple-darwin --no-sign
+              pnpm tauri build --target universal-apple-darwin --no-sign 2>&1 | tee "$build_log"
               out="$GITHUB_WORKSPACE/out"
               mkdir -p "$out"
               cp target/universal-apple-darwin/release/bundle/dmg/*.dmg "$out/"
               ;;
             windows)
-              pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis --no-sign
+              pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis --no-sign 2>&1 | tee "$build_log"
               out="$GITHUB_WORKSPACE/out"
               mkdir -p "$out"
               cp target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe "$out/"
@@ -387,7 +407,7 @@ jobs:
                 "$out/Readest_${version}_x64-portable.exe"
               ;;
             linux)
-              pnpm tauri build --no-sign
+              pnpm tauri build --no-sign 2>&1 | tee "$build_log"
               out="$GITHUB_WORKSPACE/out"
               mkdir -p "$out"
               cp target/release/bundle/appimage/*.AppImage "$out/"
